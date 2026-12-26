@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flipbook-pdf – live demo</title>
+    <meta name="description" content="Turn any PDF into a book with a realistic page-curl animation. Live demo." />
+    <style>
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+      body { display: flex; flex-direction: column; background: #f3f4f6; color: #111827; }
+      header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 16px; }
+      header h1 { font-size: 16px; margin: 0; }
+      header a { color: inherit; }
+      button { font: inherit; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #111827; cursor: pointer; }
+      button[aria-pressed="true"] { background: #111827; border-color: #111827; color: #fff; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      main { flex: 1; min-height: 0; }
+      #reader { height: 100%; }
+      body.dark { background: #0f172a; color: #e2e8f0; }
+      body.dark button[aria-pressed="true"] { background: #f59e0b; border-color: #f59e0b; color: #111827; }
+      body.dark #reader { --pfb-accent: #f59e0b; --pfb-control-bg: #f59e0b; --pfb-control-bg-hover: #d97706; --pfb-control-color: #111827; --pfb-nav-radius: 8px; --pfb-counter-bg: transparent; --pfb-counter-color: #e2e8f0; }
+      #brand-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 10px; background: #111827; color: #f9fafb; }
+      #brand-bar button { border: 0; background: #f59e0b; }
+      #bar-home { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>flipbook-pdf · <a href="https://github.com/yasinozgurcakmak/flipbook-pdf">GitHub</a></h1>
+      <nav aria-label="Look">
+        <button data-look="default" aria-pressed="true">Default</button>
+        <button data-look="dark" aria-pressed="false">Brand colours</button>
+        <button data-look="toolbar" aria-pressed="false">Own toolbar</button>
+      </nav>
+    </header>
+    <main><div id="reader"></div></main>
+    <div id="bar-home">
+      <div id="brand-bar">
+        <button data-pfb="first">First</button>
+        <button data-pfb="prev">Back</button>
+        <span><b data-pfb="page"></b> / <span data-pfb="total"></span></span>
+        <button data-pfb="next">Forward</button>
+        <button data-pfb="last">Last</button>
+      </div>
+    </div>
+
+    <script src="./flipbook-pdf.iife.js"></script>
+    <script>
+      const book = PdfFlipbook.createFlipbook('#reader', { src: './sample.pdf' });
+      const buttons = document.querySelectorAll('[data-look]');
+      for (const button of buttons) {
+        button.addEventListener('click', () => {
+          const look = button.dataset.look;
+          document.body.classList.toggle('dark', look === 'dark');
+          book.setOptions({ toolbar: look === 'toolbar' ? '#brand-bar' : null });
+          for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        });
+      }
+    </script>
+  </body>
+</html>

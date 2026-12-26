@@ -2,6 +2,8 @@
 
 **Turn any PDF into a book you can actually flip.**
 
+**[▶ Live demo](https://yasinozgurcakmak.github.io/flipbook-pdf/)**
+
 Grab a page corner, pull it, and the paper curls over to reveal the next page.<br>
 Framework-agnostic: plain HTML, React / Next.js, Vue / Nuxt, Angular.
 
