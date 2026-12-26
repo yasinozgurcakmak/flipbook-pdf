@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { createApp, h, nextTick, ref, vShow, withDirectives } from 'vue';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdfFlipbook } from '../src/core/PdfFlipbook';
 import { Flipbook } from '../src/adapters/vue';
+import { PdfDocument } from '../src/pdf/PdfDocument';
 import { ToolbarBinding } from '../src/view/toolbar';
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -41,11 +42,15 @@ describe('built-in buttons', () => {
 
 describe('setOptions', () => {
   it('applies the other options that come with a new src', () => {
+    // Real pdf.js doesn't run on every Node version CI uses; only the option handling matters here.
+    const load = vi.spyOn(PdfDocument, 'load').mockReturnValue(new Promise<never>(() => undefined));
     const book = new PdfFlipbook('#host');
     book.setOptions({ src: new Uint8Array([1]), toolbar: '#bar', theme: 'none' });
     expect($('#bar').closest('.pfb-root')).toBe(book.element);
     expect(book.element.classList.contains('pfb-themed')).toBe(false);
+    expect(load).toHaveBeenCalledTimes(1);
     book.destroy();
+    load.mockRestore();
   });
 
   it('keeps the previous state when an element is missing, and can be retried', () => {
