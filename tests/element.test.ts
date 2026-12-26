@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineFlipbookElement } from '../src/element/defineElement';
 
 defineFlipbookElement();
 const tick = () => new Promise((r) => setTimeout(r));
-beforeEach(() => {
+// Disconnect while jsdom is still alive: the element destroys its book in a microtask.
+afterEach(async () => {
   document.body.innerHTML = '';
+  await tick();
 });
 
 describe('<pdf-flipbook>', () => {
