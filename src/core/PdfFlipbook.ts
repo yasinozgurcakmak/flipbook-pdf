@@ -106,6 +106,8 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
   private resizeFrame = 0;
   private renderTimer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
+  /** Whether the user chose `controls`; otherwise a toolbar replaces them. */
+  private controlsChosen = false;
 
   constructor(container: HTMLElement | string, options: FlipbookOptions = {}) {
     super();
@@ -124,14 +126,18 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     this.view = new BookView(host, this.options.labels, {
       prev: () => void this.prev(),
       next: () => void this.next(),
+      first: () => void this.first(),
+      last: () => void this.last(),
     });
-    this.view.setControlsVisible(this.options.controls);
+    this.controlsChosen = options.controls !== undefined;
     try {
       this.applyContainers();
+      this.applyToolbar();
     } catch (error) {
       this.view.destroy();
       throw error;
     }
+    this.applyControls();
     this.view.setNavIcons(this.options.navIcons);
     this.applyStyles();
 
@@ -253,10 +259,12 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       void this.load(partial.src);
       return;
     }
-    if (prev.controls !== next.controls) this.view.setControlsVisible(next.controls);
+    if (partial.controls !== undefined) this.controlsChosen = true;
     if (prev.navIcons !== next.navIcons) this.view.setNavIcons(next.navIcons);
     const moved = prev.navContainer !== next.navContainer || prev.counterContainer !== next.counterContainer;
     if (moved) this.applyContainers();
+    if (prev.toolbar !== next.toolbar) this.applyToolbar();
+    this.applyControls();
     if (moved || prev.theme !== next.theme || prev.injectStyles !== next.injectStyles) this.applyStyles();
     if (partial.labels) {
       this.view.setLabels(next.labels);
@@ -296,6 +304,17 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
   private applyContainers(): void {
     const find = (el: HTMLElement | string | null) => (el === null ? null : resolveContainer(el));
     this.view.setContainers(find(this.options.navContainer), find(this.options.counterContainer));
+  }
+
+  private applyToolbar(): void {
+    const { toolbar } = this.options;
+    this.view.setToolbar(toolbar === null ? null : resolveContainer(toolbar));
+  }
+
+  private applyControls(): void {
+    const { controls, toolbar } = this.options;
+    if (this.controlsChosen) this.view.setControlsVisible(controls);
+    else this.view.setControlsVisible(toolbar === null, true);
   }
 
   private applyStyles(): void {
@@ -783,11 +802,13 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     const pages = this.visiblePages;
     const total = this.pageCount;
     const range = pages.length > 1 ? `${pages[0]}–${pages[pages.length - 1]}` : String(pages[0] ?? '');
-    this.view.setNavigation(
-      pages.length ? this.options.labels.counter(range, total) : '',
-      this.spreadIndex > 0,
-      this.spreadIndex < this.spreads.length - 1,
-    );
+    this.view.setNavigation({
+      counter: pages.length ? this.options.labels.counter(range, total) : '',
+      page: range,
+      total,
+      canPrev: this.spreadIndex > 0,
+      canNext: this.spreadIndex < this.spreads.length - 1,
+    });
     const key = pages.join(',');
     if (pages.length && key !== this.lastPagesKey) {
       this.lastPagesKey = key;

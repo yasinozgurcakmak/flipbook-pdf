@@ -25,7 +25,7 @@ export const flipbookCoreCss = `
 .pfb-root.pfb-dragging{cursor:grabbing}
 .pfb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 /* With controls on, the counter gets its own strip below the book instead of covering the page. */
-.pfb-root:not(.pfb-no-controls) .pfb-stage{bottom:var(--pfb-counter-space,36px)}
+.pfb-root:not(.pfb-no-controls):not(.pfb-counter-outside) .pfb-stage{bottom:var(--pfb-counter-space,36px)}
 .pfb-book{position:relative}
 .pfb-root:not(.pfb-ready) .pfb-book{visibility:hidden}
 .pfb-page,.pfb-face{position:absolute;top:0;height:100%;overflow:hidden;background:var(--pfb-page-bg,#fff)}
@@ -58,7 +58,9 @@ export const flipbookCoreCss = `
 .pfb-viewport>.pfb-nav-prev{left:8px}
 .pfb-viewport>.pfb-nav-next{right:8px}
 .pfb-viewport>.pfb-counter{position:absolute;left:50%;bottom:6px;z-index:3;transform:translateX(-50%);pointer-events:none}
-.pfb-no-controls .pfb-nav,.pfb-no-controls .pfb-counter,.pfb-root:not(.pfb-ready) .pfb-nav,.pfb-root:not(.pfb-ready) .pfb-counter{display:none}
+.pfb-no-controls .pfb-viewport>.pfb-nav,.pfb-no-controls .pfb-viewport>.pfb-counter,
+.pfb-root:not(.pfb-ready) .pfb-viewport>.pfb-nav,.pfb-root:not(.pfb-ready) .pfb-viewport>.pfb-counter{display:none}
+.pfb-toolbar{flex:none}
 .pfb-message{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
 .pfb-loading .pfb-message,.pfb-error .pfb-message{display:flex}
 .pfb-sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

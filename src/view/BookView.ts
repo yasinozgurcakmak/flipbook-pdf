@@ -1,6 +1,7 @@
 import type { FlipbookLabels, ResolvedMode } from '../core/types';
 import type { Size } from '../core/layout';
 import type { Corner, CurlFrame, FoldLine, Point } from './curl';
+import { ToolbarBinding, type NavActions, type NavState } from './toolbar';
 import { clamp } from '../utils/math';
 import { createEl } from '../utils/dom';
 
@@ -29,10 +30,7 @@ export interface CornerHandle {
 
 export type ViewStatus = 'loading' | 'ready' | 'error';
 
-export interface BookViewCallbacks {
-  prev(): void;
-  next(): void;
-}
+export type BookViewCallbacks = NavActions;
 
 interface Slot {
   el: HTMLElement;
@@ -61,7 +59,10 @@ export class BookView {
   private navHost: HTMLElement | null = null;
   private counterHost: HTMLElement | null = null;
   private themed = true;
-  private controlsVisible = true;
+  private externalVisible = true;
+  private toolbar: { el: HTMLElement; box: HTMLElement; home: Comment | null; binding: ToolbarBinding } | null = null;
+  private nav: NavState = { counter: '', page: '', total: 0, canPrev: false, canNext: false };
+  private readonly actions: NavActions;
   private readonly message: HTMLDivElement;
   private readonly live: HTMLDivElement;
   private pageWidth = 0;
@@ -72,6 +73,7 @@ export class BookView {
     labels: FlipbookLabels,
     callbacks: BookViewCallbacks,
   ) {
+    this.actions = callbacks;
     this.root = createEl('div', 'pfb-root pfb-loading', {
       tabindex: '0',
       role: 'region',
@@ -217,17 +219,43 @@ export class BookView {
     this.message.textContent = text;
   }
 
-  setNavigation(counterText: string, canPrev: boolean, canNext: boolean): void {
-    if (this.counter.textContent !== counterText) {
-      this.counter.textContent = counterText;
-      this.live.textContent = counterText;
+  setNavigation(state: NavState): void {
+    this.nav = state;
+    if (this.counter.textContent !== state.counter) {
+      this.counter.textContent = state.counter;
+      this.live.textContent = state.counter;
     }
-    this.prevButton.disabled = !canPrev;
-    this.nextButton.disabled = !canNext;
+    this.prevButton.disabled = !state.canPrev;
+    this.nextButton.disabled = !state.canNext;
+    this.toolbar?.binding.update(state);
   }
 
-  setControlsVisible(visible: boolean): void {
-    this.controlsVisible = visible;
+  /** Moves `el` under the book and wires its `data-pfb` controls; `null` puts it back. */
+  setToolbar(el: HTMLElement | null): void {
+    if (el === (this.toolbar?.el ?? null)) return;
+    if (el?.contains(this.root)) throw new Error('[pdf-flipbook] toolbar must not contain the book.');
+    if (this.toolbar) {
+      const { el: old, box, home, binding } = this.toolbar;
+      binding.destroy();
+      if (home) home.replaceWith(old);
+      else old.remove();
+      box.remove();
+      this.toolbar = null;
+    }
+    if (!el) return;
+    const home = el.parentNode ? document.createComment('pfb-toolbar') : null;
+    if (home) el.before(home);
+    const box = createEl('div', 'pfb-toolbar', { part: 'toolbar' });
+    box.append(el);
+    this.root.append(box);
+    const binding = new ToolbarBinding(el, this.actions);
+    this.toolbar = { el, box, home, binding };
+    binding.update(this.nav);
+  }
+
+  /** `external` applies to parts moved into the user's own containers. */
+  setControlsVisible(visible: boolean, external = visible): void {
+    this.externalVisible = external;
     this.root.classList.toggle('pfb-no-controls', !visible);
     this.syncHidden();
   }
@@ -250,6 +278,7 @@ export class BookView {
     else this.viewport.insertBefore(this.prevButton, this.message), this.viewport.insertBefore(this.nextButton, this.message);
     if (counter) counter.append(this.counter);
     else this.viewport.insertBefore(this.counter, this.message);
+    this.root.classList.toggle('pfb-counter-outside', counter !== null);
     this.setTheme(this.themed);
     this.syncHidden();
   }
@@ -277,7 +306,13 @@ export class BookView {
   }
 
   isControl(target: EventTarget | null): boolean {
-    return target instanceof Element && target.closest('.pfb-nav') !== null;
+    if (!(target instanceof Element)) return false;
+    if (target.closest('.pfb-nav')) return true;
+    // Slotted content only reaches the toolbar through its assigned slot.
+    for (let node: Node | null = target; node; node = (node as Element).assignedSlot ?? node.parentNode) {
+      if (node === this.toolbar?.box) return true;
+    }
+    return false;
   }
 
   cornerAt(target: EventTarget | null): CornerHandle | null {
@@ -293,6 +328,7 @@ export class BookView {
   }
 
   destroy(): void {
+    this.setToolbar(null);
     for (const slot of Object.values(this.slots)) slot.content.replaceChildren();
     for (const el of [this.navHost, this.counterHost]) el?.classList.remove('pfb-themed');
     this.prevButton.remove();
@@ -303,8 +339,8 @@ export class BookView {
 
   /** Parts living outside the root can't be hidden by its classes. */
   private syncHidden(): void {
-    this.prevButton.hidden = this.nextButton.hidden = !!this.navHost && !this.controlsVisible;
-    this.counter.hidden = !!this.counterHost && !this.controlsVisible;
+    this.prevButton.hidden = this.nextButton.hidden = !!this.navHost && !this.externalVisible;
+    this.counter.hidden = !!this.counterHost && !this.externalVisible;
   }
 
   private turnRoles(): [Slot, Slot] {

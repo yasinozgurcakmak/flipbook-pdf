@@ -83,6 +83,12 @@ export interface FlipbookOptions {
   navContainer?: HTMLElement | string | null;
   /** Element (or selector) that receives the built-in page counter. */
   counterContainer?: HTMLElement | string | null;
+  /**
+   * Your own bar, moved under the book. Elements with `data-pfb="prev|next|first|last"`
+   * turn pages; `"counter"`, `"page"` and `"total"` receive text. Hides the built-in
+   * controls unless `controls` is set.
+   */
+  toolbar?: HTMLElement | string | null;
   /** `'none'` drops the default look and keeps only what the book needs to work. Default `'default'`. */
   theme?: 'default' | 'none';
   /** Canvas background used while rendering pages. Default `#ffffff`. */

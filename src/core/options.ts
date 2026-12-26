@@ -36,6 +36,7 @@ export const DEFAULT_OPTIONS: Omit<ResolvedOptions, 'labels' | 'src' | 'pdfjs'> 
   navIcons: {},
   navContainer: null,
   counterContainer: null,
+  toolbar: null,
   pageBackground: '#ffffff',
 };
 

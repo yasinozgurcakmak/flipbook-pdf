@@ -8,7 +8,7 @@ const noop = () => undefined;
 describe('BookView structure', () => {
   let view: BookView;
   beforeEach(() => {
-    view = new BookView(document.body, DEFAULT_LABELS, { prev: noop, next: noop });
+    view = new BookView(document.body, DEFAULT_LABELS, { prev: noop, next: noop, first: noop, last: noop });
   });
   afterEach(() => view.destroy());
 
