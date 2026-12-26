@@ -6,7 +6,8 @@ import type { FlipbookEvents, FlipbookOptions, ViewMode } from '../core/types';
  * Vue, Angular (CUSTOM_ELEMENTS_SCHEMA), Svelte, React 19...
  *
  * Attributes: src, mode, start-page, show-cover, flip-duration, controls, swipe,
- * click-to-flip, keyboard, worker-src.
+ * click-to-flip, keyboard, theme, worker-src.
+ * Slot: `toolbar` (your own bar under the book, see the `toolbar` option).
  * Events (CustomEvent, `detail` = payload): ready, pagechange, flipstart, flipend,
  * modechange, error.
  */
@@ -53,12 +54,14 @@ function createElementClass(): CustomElementConstructor {
       'start-page',
       'flip-duration',
       'worker-src',
+      'theme',
       ...Object.keys(BOOLEAN_ATTRS),
     ];
 
     private instance: PdfFlipbook | null = null;
     private extraOptions: FlipbookOptions = {};
     private readonly mount: HTMLDivElement;
+    private readonly toolbarSlot: HTMLSlotElement;
 
     constructor() {
       super();
@@ -67,7 +70,11 @@ function createElementClass(): CustomElementConstructor {
       style.textContent = HOST_CSS;
       this.mount = document.createElement('div');
       this.mount.style.cssText = 'position:absolute;inset:0';
-      shadow.append(style, this.mount);
+      // The book moves the slot under itself once something is assigned to it.
+      this.toolbarSlot = document.createElement('slot');
+      this.toolbarSlot.name = 'toolbar';
+      this.toolbarSlot.addEventListener('slotchange', () => this.instance?.setOptions(this.collectOptions()));
+      shadow.append(style, this.mount, this.toolbarSlot);
     }
 
     get flipbook(): PdfFlipbook | null {
@@ -135,6 +142,9 @@ function createElementClass(): CustomElementConstructor {
       if (src) options.src = src;
       const mode = this.getAttribute('mode');
       if (mode === 'auto' || mode === 'single' || mode === 'double') options.mode = mode as ViewMode;
+      const theme = this.getAttribute('theme');
+      if (theme === 'default' || theme === 'none') options.theme = theme;
+      options.toolbar = this.toolbarSlot.assignedElements().length ? this.toolbarSlot : (this.extraOptions.toolbar ?? null);
       const startPage = readNumber(this.getAttribute('start-page'));
       if (startPage !== undefined) options.startPage = startPage;
       const duration = readNumber(this.getAttribute('flip-duration'));

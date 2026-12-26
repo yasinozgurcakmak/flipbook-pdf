@@ -31,6 +31,7 @@ export class ToolbarBinding {
     private readonly actions: NavActions,
   ) {
     el.addEventListener('click', this.onClick, { signal: this.abort.signal });
+    el.addEventListener('slotchange', () => this.apply(), { signal: this.abort.signal });
   }
 
   update(state: NavState): void {
