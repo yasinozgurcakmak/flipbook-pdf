@@ -76,7 +76,7 @@ export class BookView {
     this.book = createEl('div', 'pfb-book pfb-double');
 
     const makeSlot = (className: string): Slot => {
-      const el = createEl('div', className);
+      const el = createEl('div', className, { part: 'page' });
       const content = createEl('div', 'pfb-content');
       const shade = createEl('div', 'pfb-fold-shade');
       el.append(content, shade);
@@ -93,7 +93,7 @@ export class BookView {
     this.cast = createEl('div', 'pfb-cast', { 'aria-hidden': 'true' });
     this.castShade = createEl('div', 'pfb-fold-shade');
     this.cast.append(this.castShade);
-    const spine = createEl('div', 'pfb-spine');
+    const spine = createEl('div', 'pfb-spine', { part: 'spine' });
     const corners = (['left', 'right'] as const).flatMap((side) =>
       (['top', 'bottom'] as const).map((corner) =>
         createEl('div', 'pfb-corner', { 'data-side': side, 'data-corner': corner, 'aria-hidden': 'true' }),
@@ -110,17 +110,19 @@ export class BookView {
     );
     stage.append(this.book);
 
-    this.prevButton = createEl('button', 'pfb-nav pfb-nav-prev', { type: 'button' });
+    this.prevButton = createEl('button', 'pfb-nav pfb-nav-prev', { type: 'button', part: 'nav nav-prev' });
     this.prevButton.innerHTML = ICON_PREV;
     this.prevButton.addEventListener('click', () => callbacks.prev());
-    this.nextButton = createEl('button', 'pfb-nav pfb-nav-next', { type: 'button' });
+    this.nextButton = createEl('button', 'pfb-nav pfb-nav-next', { type: 'button', part: 'nav nav-next' });
     this.nextButton.innerHTML = ICON_NEXT;
     this.nextButton.addEventListener('click', () => callbacks.next());
-    this.counter = createEl('div', 'pfb-counter', { 'aria-hidden': 'true' });
-    this.message = createEl('div', 'pfb-message');
+    this.counter = createEl('div', 'pfb-counter', { 'aria-hidden': 'true', part: 'counter' });
+    this.message = createEl('div', 'pfb-message', { part: 'message' });
     this.live = createEl('div', 'pfb-sr-only', { 'aria-live': 'polite', 'aria-atomic': 'true' });
 
-    this.root.append(stage, this.prevButton, this.nextButton, this.counter, this.message, this.live);
+    const viewport = createEl('div', 'pfb-viewport');
+    viewport.append(stage, this.prevButton, this.nextButton, this.counter, this.message);
+    this.root.append(viewport, this.live);
     this.setLabels(labels);
     container.appendChild(this.root);
   }

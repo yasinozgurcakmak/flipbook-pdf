@@ -7,9 +7,10 @@
  * browser can animate on the compositor without layout or paint.
  */
 export const flipbookCss = `
-.pfb-root{position:relative;width:100%;height:100%;overflow:hidden;box-sizing:border-box;
+.pfb-root{position:relative;width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;
   background:var(--pfb-background,transparent);user-select:none;-webkit-user-select:none;
-  -webkit-tap-highlight-color:transparent;touch-action:pan-y pinch-zoom;outline:none;contain:layout paint style}
+  -webkit-tap-highlight-color:transparent;touch-action:pan-y pinch-zoom;outline:none}
+.pfb-viewport{position:relative;flex:1;min-height:0;overflow:hidden;contain:layout paint style}
 .pfb-root *,.pfb-root *::before,.pfb-root *::after{box-sizing:border-box}
 .pfb-root:focus-visible{box-shadow:inset 0 0 0 2px var(--pfb-accent,#3b82f6)}
 .pfb-root.pfb-dragging{cursor:grabbing}
