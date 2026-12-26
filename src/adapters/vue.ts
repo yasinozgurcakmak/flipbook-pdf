@@ -2,10 +2,13 @@ import {
   defineComponent,
   h,
   markRaw,
+  mergeProps,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   ref,
   shallowRef,
+  Teleport,
   watch,
   type PropType,
 } from 'vue';
@@ -24,6 +27,8 @@ const EVENTS = ['ready', 'pagechange', 'flipstart', 'flipend', 'modechange', 'er
  */
 export const Flipbook = defineComponent({
   name: 'PdfFlipbook',
+  // The optional toolbar teleport makes the root a fragment, so attributes are applied by hand.
+  inheritAttrs: false,
   props: {
     src: { type: [String, URL, ArrayBuffer, Uint8Array] as PropType<PdfSource>, default: undefined },
     mode: { type: String as PropType<ViewMode>, default: undefined },
@@ -39,16 +44,22 @@ export const Flipbook = defineComponent({
     modechange: (_e: FlipbookEvents['modechange']) => true,
     error: (_e: FlipbookEvents['error']) => true,
   },
-  setup(props, { emit, expose }) {
+  setup(props, { emit, expose, slots, attrs }) {
     const container = ref<HTMLDivElement | null>(null);
     // shallowRef + markRaw: Vue must never make the instance (or its DOM / pdf.js objects) reactive.
     const instance = shallowRef<PdfFlipbook | null>(null);
+
+    // Element handed to the core; the #toolbar slot is teleported into it.
+    const toolbarHost = shallowRef<HTMLDivElement | null>(null);
+    const toolbarOption = () =>
+      slots.toolbar ? (toolbarHost.value ??= document.createElement('div')) : (props.options.toolbar ?? null);
 
     const collect = (): FlipbookOptions => ({
       ...props.options,
       src: props.src,
       mode: props.mode ?? props.options.mode,
       startPage: props.startPage ?? props.options.startPage,
+      toolbar: toolbarOption(),
     });
 
     onMounted(() => {
@@ -59,6 +70,9 @@ export const Flipbook = defineComponent({
       }
       instance.value = book;
     });
+
+    // The slot can appear or disappear after mount.
+    onUpdated(() => instance.value?.setOptions({ toolbar: toolbarOption() }));
 
     onBeforeUnmount(() => {
       instance.value?.destroy();
@@ -81,7 +95,10 @@ export const Flipbook = defineComponent({
         instance.value?.goTo(page, options) ?? Promise.resolve(false),
     });
 
-    return () => h('div', { ref: container, style: 'position:relative;width:100%;height:100%' });
+    return () => [
+      h('div', mergeProps({ ref: container, style: 'position:relative;width:100%;height:100%' }, attrs)),
+      slots.toolbar && toolbarHost.value ? h(Teleport, { to: toolbarHost.value }, slots.toolbar()) : null,
+    ];
   },
 });
 

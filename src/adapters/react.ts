@@ -3,16 +3,22 @@
 import {
   createElement,
   forwardRef,
+  Fragment,
   useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type ForwardedRef,
+  type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { PdfFlipbook } from '../core/PdfFlipbook';
 import type { FlipbookEvents, FlipbookOptions, PdfSource } from '../core/types';
 
-export interface FlipbookProps extends Omit<FlipbookOptions, 'src'> {
+export interface FlipbookProps extends Omit<FlipbookOptions, 'src' | 'toolbar'> {
   src?: PdfSource;
+  /** Your own bar under the book; wire it with `data-pfb` attributes. */
+  toolbar?: ReactNode;
   className?: string;
   style?: CSSProperties;
   onReady?: (event: FlipbookEvents['ready']) => void;
@@ -37,7 +43,10 @@ function assignRef<T>(ref: ForwardedRef<T>, value: T | null): void {
   else if (ref) ref.current = value;
 }
 
-function splitProps(props: FlipbookProps): FlipbookOptions {
+const hasToolbar = (toolbar: ReactNode) => toolbar !== undefined && toolbar !== null && toolbar !== false;
+
+/** `toolbarHost` is the element handed to the core; React fills it through a portal. */
+function splitProps(props: FlipbookProps, toolbarHost: () => HTMLElement): FlipbookOptions {
   const {
     className: _className,
     style: _style,
@@ -47,9 +56,10 @@ function splitProps(props: FlipbookProps): FlipbookOptions {
     onFlipEnd: _onFlipEnd,
     onModeChange: _onModeChange,
     onError: _onError,
+    toolbar,
     ...options
   } = props;
-  return options;
+  return { ...options, toolbar: hasToolbar(toolbar) ? toolbarHost() : null };
 }
 
 /**
@@ -66,11 +76,16 @@ export const Flipbook = forwardRef<PdfFlipbook, FlipbookProps>(function Flipbook
   const bookRef = useRef<PdfFlipbook | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const getHost = () => (hostRef.current ??= document.createElement('div'));
+  // Set after mount, so the server renders no portal.
+  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const book = new PdfFlipbook(container, splitProps(propsRef.current));
+    const book = new PdfFlipbook(container, splitProps(propsRef.current, getHost));
+    setPortalHost(getHost());
     for (const type of Object.keys(HANDLERS) as (keyof FlipbookEvents)[]) {
       const name = HANDLERS[type];
       // Always calls the latest handler without re-subscribing.
@@ -91,14 +106,16 @@ export const Flipbook = forwardRef<PdfFlipbook, FlipbookProps>(function Flipbook
 
   // setOptions diffs internally, so calling it after every render is cheap.
   useEffect(() => {
-    bookRef.current?.setOptions(splitProps(props));
+    bookRef.current?.setOptions(splitProps(props, getHost));
   });
 
-  return createElement('div', {
+  const container = createElement('div', {
     ref: containerRef,
     className: props.className,
     style: { position: 'relative', width: '100%', height: '100%', ...props.style },
   });
+  const portal = portalHost && hasToolbar(props.toolbar) ? createPortal(props.toolbar, portalHost) : null;
+  return createElement(Fragment, null, container, portal);
 });
 
 export type { PdfFlipbook };

@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => {
             fileName: (_format, name) => `${name}.js`,
           },
           rolldownOptions: {
-            external: [/^pdfjs-dist(\/.*)?$/, /^react(\/.*)?$/, 'vue'],
+            external: [/^pdfjs-dist(\/.*)?$/, /^react(-dom)?(\/.*)?$/, 'vue'],
             output: {
               // Stable file names keep diffs between releases readable.
               chunkFileNames: 'chunks/[name].js',
