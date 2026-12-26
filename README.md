@@ -173,6 +173,11 @@ All options are optional. Change them at runtime with `book.setOptions({...})`; 
 | `keyboard` | `true` | Keyboard shortcuts while the book has focus. |
 | `cornerHint` | `true` | Lift a corner slightly when the mouse hovers it. |
 | `controls` | `true` | Built-in previous/next buttons and page counter. |
+| `theme` | `'default'` | `'none'` drops the default look. See [Theming](#theming). |
+| `navIcons` | | `{ prev, next }`: HTML string or DOM node replacing the arrows. |
+| `navContainer` | | Element or selector that receives the built-in buttons. |
+| `counterContainer` | | Element or selector that receives the page counter. |
+| `toolbar` | | Element or selector of your own bar, wired with `data-pfb`. |
 | `dragThreshold` | `6` | Pixels the pointer must travel before a drag starts. |
 | `respectReducedMotion` | `true` | Skip animations when the OS asks for reduced motion. |
 | `injectStyles` | `true` | Inject the default stylesheet. Turn it off and ship `flipbookCss` yourself under a strict CSP. |
@@ -203,7 +208,7 @@ const book = new PdfFlipbook(container: HTMLElement | string, options?: Flipbook
 
 ### Web component attributes
 
-`src`, `mode`, `start-page`, `show-cover`, `flip-duration`, `controls`, `swipe`, `click-to-flip`, `keyboard`, `worker-src`. Boolean attributes accept `"true"` or `"false"`. For options without an attribute (such as `labels`), set the element's `options` property. Methods: `next()`, `prev()`, `goTo()`. Properties: `page`, `pageCount`, `flipbook` (the underlying instance).
+`src`, `mode`, `start-page`, `show-cover`, `flip-duration`, `controls`, `swipe`, `click-to-flip`, `keyboard`, `theme`, `worker-src`. Slot: `toolbar`. Boolean attributes accept `"true"` or `"false"`. For options without an attribute (such as `labels`), set the element's `options` property. Methods: `next()`, `prev()`, `goTo()`. Properties: `page`, `pageCount`, `flipbook` (the underlying instance).
 
 ## Events
 
@@ -220,7 +225,68 @@ The web component dispatches the same events as `CustomEvent`s, with the payload
 
 ## Theming
 
-Set CSS custom properties on the container or on `<pdf-flipbook>`:
+The library turns pages; the look is yours. Use the default theme as it is, restyle it, or bring your own bar.
+
+```js
+// 1. Default look
+new PdfFlipbook('#reader', { src });
+
+// 2. Your icons, built-in buttons and counter inside your own element
+new PdfFlipbook('#reader', {
+  src,
+  navIcons: { prev: '<svg>…</svg>', next: '<svg>…</svg>' },
+  navContainer: '#bar',
+  counterContainer: '#bar',
+});
+
+// 3. Your own bar
+new PdfFlipbook('#reader', { src, toolbar: '#brand-bar' });
+```
+
+`examples/theming.html` shows all of them.
+
+### Your own toolbar
+
+The `toolbar` element is moved under the book and put back on `destroy()`. It hides the built-in buttons and counter unless you set `controls: true` (parts with their own `navContainer` / `counterContainer` stay visible).
+
+```html
+<div id="brand-bar">
+  <button data-pfb="prev">Back</button>
+  <span data-pfb="counter"></span>
+  <button data-pfb="next">Forward</button>
+</div>
+```
+
+| `data-pfb` | Behaviour |
+|---|---|
+| `prev`, `next`, `first`, `last` | Turns pages. Disabled at the ends (`disabled` on buttons, `aria-disabled` on other elements). |
+| `counter` | Receives `labels.counter`, e.g. `2–3 / 40`. |
+| `page` | Visible page or pages, e.g. `2–3`. |
+| `total` | Page count. |
+
+Leave the text elements empty: the library writes into them.
+
+With the web component, React and Vue:
+
+```html
+<pdf-flipbook src="book.pdf">
+  <div slot="toolbar"><button data-pfb="next">Forward</button></div>
+</pdf-flipbook>
+```
+
+```jsx
+<Flipbook src="/book.pdf" toolbar={<button data-pfb="next">Forward</button>} />
+```
+
+```vue
+<Flipbook src="/book.pdf">
+  <template #toolbar><button data-pfb="next">Forward</button></template>
+</Flipbook>
+```
+
+### Colours and shape
+
+Set CSS custom properties on the container, on `<pdf-flipbook>`, or on your `navContainer` / `counterContainer`:
 
 ```css
 #reader {
@@ -228,14 +294,29 @@ Set CSS custom properties on the container or on `<pdf-flipbook>`:
   --pfb-page-bg: #ffffff;             /* page colour while loading */
   --pfb-page-shadow: 0 4px 18px rgb(0 0 0 / 0.18);
   --pfb-accent: #3b82f6;              /* focus ring, spinner */
+  --pfb-font: system-ui, sans-serif;  /* counter and messages */
   --pfb-control-bg: rgb(17 24 39 / 0.55);
+  --pfb-control-bg-hover: rgb(17 24 39 / 0.75);
   --pfb-control-color: #ffffff;
+  --pfb-counter-bg: rgb(17 24 39 / 0.55);
+  --pfb-counter-color: #ffffff;
   --pfb-counter-space: 36px;          /* strip below the book for the page counter */
+  --pfb-nav-size: 44px;
+  --pfb-nav-radius: 50%;
   --pfb-message-color: #6b7280;       /* loading and error text */
 }
 ```
 
-All classes are prefixed with `pfb-`. For full control, set `injectStyles: false` and start from the exported `flipbookCss` string.
+The shadows are gradients you can replace: `--pfb-spine-shade`, `--pfb-cast-shade`, `--pfb-peel-shade`, `--pfb-flap-shade`.
+
+### Full control
+
+- The default styles are placed first in `<head>`, so your own `.pfb-*` rules of the same specificity win.
+- `<pdf-flipbook>` uses shadow DOM; style its insides with `::part()`: `page`, `spine`, `nav`, `nav-prev`, `nav-next`, `counter`, `message`, `toolbar`.
+- `theme: 'none'` (attribute `theme="none"`) drops the default look and keeps only what the book needs to work.
+- Under a strict CSP set `injectStyles: false` and ship the exported `flipbookCss` (or `flipbookCoreCss` alone).
+
+`navIcons` strings are inserted as HTML: never build them from user input.
 
 ## Localization
 

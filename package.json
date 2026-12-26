@@ -1,6 +1,6 @@
 {
   "name": "flipbook-pdf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn any PDF into a book with a realistic page-curl animation. Mouse, touch and keyboard. Works with plain HTML, React/Next.js, Vue/Nuxt and Angular.",
   "license": "MIT",
   "author": "Yasin Özgür Çakmak",

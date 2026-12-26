@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flipbook-pdf – theming</title>
+    <style>
+      body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #f3f4f6; }
+      h2 { font-size: 15px; margin: 24px 0 8px; }
+      .book { height: 420px; }
+      #icons-bar, .brand { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 8px; }
+      #icons-bar { --pfb-control-bg: #7c2d12; --pfb-counter-bg: transparent; --pfb-counter-color: #7c2d12; --pfb-nav-radius: 8px; }
+      .brand { background: #111827; color: #f9fafb; }
+      .brand button { font: inherit; padding: 6px 14px; border: 0; border-radius: 4px; background: #f59e0b; color: #111827; cursor: pointer; }
+      .brand button:disabled { opacity: 0.4; cursor: default; }
+    </style>
+  </head>
+  <body>
+    <h2>1) No settings</h2>
+    <div id="plain" class="book"></div>
+
+    <h2>2) Own icons, built-in buttons in your own element</h2>
+    <div id="icons" class="book"></div>
+    <div id="icons-bar"></div>
+
+    <h2>3) Your own toolbar</h2>
+    <div id="own" class="book"></div>
+    <div id="own-bar" class="brand">
+      <button data-pfb="first">First</button>
+      <button data-pfb="prev">Back</button>
+      <span><b data-pfb="page"></b> of <span data-pfb="total"></span></span>
+      <button data-pfb="next">Forward</button>
+      <button data-pfb="last">Last</button>
+    </div>
+
+    <h2>4) Web component with a toolbar slot</h2>
+    <pdf-flipbook id="wc" class="book">
+      <div slot="toolbar" class="brand">
+        <button data-pfb="prev">Back</button>
+        <span data-pfb="counter"></span>
+        <button data-pfb="next">Forward</button>
+      </div>
+    </pdf-flipbook>
+
+    <script type="module">
+      import { PdfFlipbook, defineFlipbookElement } from '../src/index.ts';
+      import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+      const options = { src: './sample.pdf', pdfjs: { workerSrc } };
+      const arrow = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+      window.books = [
+        new PdfFlipbook('#plain', options),
+        new PdfFlipbook('#icons', {
+          ...options,
+          navIcons: { prev: arrow('M19 12H5M11 18l-6-6 6-6'), next: arrow('M5 12h14M13 6l6 6-6 6') },
+          navContainer: '#icons-bar',
+          counterContainer: '#icons-bar',
+        }),
+        new PdfFlipbook('#own', { ...options, toolbar: '#own-bar' }),
+      ];
+
+      defineFlipbookElement();
+      const element = document.getElementById('wc');
+      element.options = options;
+      window.books.push(element.flipbook);
+    </script>
+  </body>
+</html>
