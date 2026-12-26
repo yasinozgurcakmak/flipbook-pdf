@@ -2,7 +2,6 @@ import {
   defineComponent,
   h,
   markRaw,
-  mergeProps,
   onBeforeUnmount,
   onMounted,
   onUpdated,
@@ -27,8 +26,6 @@ const EVENTS = ['ready', 'pagechange', 'flipstart', 'flipend', 'modechange', 'er
  */
 export const Flipbook = defineComponent({
   name: 'PdfFlipbook',
-  // The optional toolbar teleport makes the root a fragment, so attributes are applied by hand.
-  inheritAttrs: false,
   props: {
     src: { type: [String, URL, ArrayBuffer, Uint8Array] as PropType<PdfSource>, default: undefined },
     mode: { type: String as PropType<ViewMode>, default: undefined },
@@ -44,7 +41,7 @@ export const Flipbook = defineComponent({
     modechange: (_e: FlipbookEvents['modechange']) => true,
     error: (_e: FlipbookEvents['error']) => true,
   },
-  setup(props, { emit, expose, slots, attrs }) {
+  setup(props, { emit, expose, slots }) {
     const container = ref<HTMLDivElement | null>(null);
     // shallowRef + markRaw: Vue must never make the instance (or its DOM / pdf.js objects) reactive.
     const instance = shallowRef<PdfFlipbook | null>(null);
@@ -95,10 +92,12 @@ export const Flipbook = defineComponent({
         instance.value?.goTo(page, options) ?? Promise.resolve(false),
     });
 
-    return () => [
-      h('div', mergeProps({ ref: container, style: 'position:relative;width:100%;height:100%' }, attrs)),
-      slots.toolbar && toolbarHost.value ? h(Teleport, { to: toolbarHost.value }, slots.toolbar()) : null,
-    ];
+    // One root element, so class, style, v-show and scoped styles keep working. The book is
+    // appended next to the teleport's placeholders.
+    return () =>
+      h('div', { ref: container, style: 'position:relative;width:100%;height:100%' }, [
+        slots.toolbar && toolbarHost.value ? h(Teleport, { to: toolbarHost.value }, slots.toolbar()) : null,
+      ]);
   },
 });
 

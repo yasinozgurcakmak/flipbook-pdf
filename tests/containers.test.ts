@@ -27,7 +27,7 @@ describe('custom nav icons and containers', () => {
     const book = new PdfFlipbook(host, { navContainer: '#bar', counterContainer: '#bar' });
     expect(bar.querySelectorAll('.pfb-nav')).toHaveLength(2);
     expect(bar.querySelector('.pfb-counter')).not.toBeNull();
-    expect(bar.classList.contains('pfb-themed')).toBe(true);
+    expect([...bar.children].every((part) => part.classList.contains('pfb-themed'))).toBe(true);
     book.setOptions({ navContainer: null });
     expect(bar.querySelectorAll('.pfb-nav')).toHaveLength(0);
     expect(host.querySelectorAll('.pfb-viewport > .pfb-nav')).toHaveLength(2);

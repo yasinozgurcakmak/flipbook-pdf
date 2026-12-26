@@ -20,7 +20,14 @@ export interface NavActions {
 const isAction = (name: string | null): name is keyof NavActions =>
   name === 'prev' || name === 'next' || name === 'first' || name === 'last';
 
+/** Two bindings on one element would overwrite each other's text forever. */
+const bound = new WeakSet<Element>();
+
 export class ToolbarBinding {
+  static isBound(el: Element): boolean {
+    return bound.has(el);
+  }
+
   private readonly abort = new AbortController();
   private state: NavState | null = null;
   /** Frameworks may render controls after the book is created. */
@@ -30,6 +37,7 @@ export class ToolbarBinding {
     private readonly el: HTMLElement,
     private readonly actions: NavActions,
   ) {
+    bound.add(el);
     el.addEventListener('click', this.onClick, { signal: this.abort.signal });
     el.addEventListener('slotchange', () => this.apply(), { signal: this.abort.signal });
   }
@@ -40,6 +48,7 @@ export class ToolbarBinding {
   }
 
   destroy(): void {
+    bound.delete(this.el);
     this.abort.abort();
     this.observer.disconnect();
     for (const control of this.controls()) {
@@ -73,7 +82,9 @@ export class ToolbarBinding {
         else control.setAttribute('aria-disabled', String(!enabled));
         continue;
       }
-      const text = name === 'counter' ? state.counter : name === 'page' ? state.page : name === 'total' ? String(state.total) : null;
+      const value = name === 'counter' ? state.counter : name === 'page' ? state.page : name === 'total' ? state.total : null;
+      // String(): a plain-JS `labels.counter` may return a number, which never equals textContent.
+      const text = value === null ? null : String(value);
       // Writing only on change also keeps the observer from looping.
       if (text !== null && control.textContent !== text) control.textContent = text;
     }

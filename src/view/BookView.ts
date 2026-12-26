@@ -40,9 +40,14 @@ interface Slot {
 
 const BAR_BASE_WIDTH = 100; // px, matches .pfb-fold-shade in styles.ts
 const EMPTY_CLIP = 'polygon(0 0, 0 0, 0 0)';
+/**
+ * Points the built-in buttons at a form that doesn't exist, so they never submit one. Unlike
+ * `type="button"`, this doesn't match CSS resets that would erase the theme's background.
+ */
+const NO_FORM = 'pfb-no-form';
 
-const ICON_PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
-const ICON_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const ICON_PREV = '<svg class="pfb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const ICON_NEXT = '<svg class="pfb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 export class BookView {
   readonly root: HTMLDivElement;
@@ -58,7 +63,6 @@ export class BookView {
   private readonly viewport: HTMLDivElement;
   private navHost: HTMLElement | null = null;
   private counterHost: HTMLElement | null = null;
-  private themed = true;
   private externalVisible = true;
   private toolbar: { el: HTMLElement; box: HTMLElement; home: Comment | null; binding: ToolbarBinding } | null = null;
   private nav: NavState = { counter: '', page: '', total: 0, canPrev: false, canNext: false };
@@ -117,11 +121,11 @@ export class BookView {
     );
     stage.append(this.book);
 
-    this.prevButton = createEl('button', 'pfb-nav pfb-nav-prev', { type: 'button', part: 'nav nav-prev' });
+    this.prevButton = createEl('button', 'pfb-nav pfb-nav-prev', { form: NO_FORM, part: 'nav nav-prev' });
     this.prevButton.innerHTML = ICON_PREV;
     this.prevButton.disabled = true;
     this.prevButton.addEventListener('click', () => callbacks.prev());
-    this.nextButton = createEl('button', 'pfb-nav pfb-nav-next', { type: 'button', part: 'nav nav-next' });
+    this.nextButton = createEl('button', 'pfb-nav pfb-nav-next', { form: NO_FORM, part: 'nav nav-next' });
     this.nextButton.innerHTML = ICON_NEXT;
     this.nextButton.disabled = true;
     this.nextButton.addEventListener('click', () => callbacks.next());
@@ -230,10 +234,17 @@ export class BookView {
     this.toolbar?.binding.update(state);
   }
 
+  /** Throws if `el` can't become the toolbar. */
+  checkToolbar(el: HTMLElement | null): void {
+    if (!el || el === this.toolbar?.el) return;
+    if (el.contains(this.root)) throw new Error('[pdf-flipbook] toolbar must not contain the book.');
+    if (ToolbarBinding.isBound(el)) throw new Error('[pdf-flipbook] toolbar is already used by another book.');
+  }
+
   /** Moves `el` under the book and wires its `data-pfb` controls; `null` puts it back. */
   setToolbar(el: HTMLElement | null): void {
     if (el === (this.toolbar?.el ?? null)) return;
-    if (el?.contains(this.root)) throw new Error('[pdf-flipbook] toolbar must not contain the book.');
+    this.checkToolbar(el);
     if (this.toolbar) {
       const { el: old, box, home, binding } = this.toolbar;
       binding.destroy();
@@ -268,18 +279,13 @@ export class BookView {
 
   /** Moves the built-in buttons / counter into the user's elements; `null` brings them back. */
   setContainers(nav: HTMLElement | null, counter: HTMLElement | null): void {
-    const previous = [this.navHost, this.counterHost];
     this.navHost = nav;
     this.counterHost = counter;
-    for (const el of previous) {
-      if (el && el !== nav && el !== counter) el.classList.remove('pfb-themed');
-    }
     if (nav) nav.append(this.prevButton, this.nextButton);
     else this.viewport.insertBefore(this.prevButton, this.message), this.viewport.insertBefore(this.nextButton, this.message);
     if (counter) counter.append(this.counter);
     else this.viewport.insertBefore(this.counter, this.message);
     this.root.classList.toggle('pfb-counter-outside', counter !== null);
-    this.setTheme(this.themed);
     this.syncHidden();
   }
 
@@ -288,8 +294,9 @@ export class BookView {
   }
 
   setTheme(themed: boolean): void {
-    this.themed = themed;
-    for (const el of [this.root, this.navHost, this.counterHost]) el?.classList.toggle('pfb-themed', themed);
+    // The parts carry the class themselves: they may live in the user's elements, whose
+    // class list a framework can rewrite at any time.
+    for (const el of [this.root, this.prevButton, this.nextButton, this.counter]) el.classList.toggle('pfb-themed', themed);
   }
 
   setDragging(dragging: boolean): void {
@@ -330,7 +337,6 @@ export class BookView {
   destroy(): void {
     this.setToolbar(null);
     for (const slot of Object.values(this.slots)) slot.content.replaceChildren();
-    for (const el of [this.navHost, this.counterHost]) el?.classList.remove('pfb-themed');
     this.prevButton.remove();
     this.nextButton.remove();
     this.counter.remove();

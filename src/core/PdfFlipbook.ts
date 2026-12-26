@@ -108,6 +108,8 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
   private destroyed = false;
   /** Whether the user chose `controls`; otherwise a toolbar replaces them. */
   private controlsChosen = false;
+  private navHost: HTMLElement | null = null;
+  private counterHost: HTMLElement | null = null;
 
   constructor(container: HTMLElement | string, options: FlipbookOptions = {}) {
     super();
@@ -131,8 +133,7 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     });
     this.controlsChosen = options.controls !== undefined;
     try {
-      this.applyContainers();
-      this.applyToolbar();
+      this.resolveElements(this.options)();
     } catch (error) {
       this.view.destroy();
       throw error;
@@ -253,17 +254,14 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
   setOptions(partial: FlipbookOptions): void {
     const prev = this.options;
     const next = resolveOptions(partial, prev);
+    // Throws on a bad element before anything has changed, so the call can be retried.
+    const moveElements = this.resolveElements(next, prev);
     this.options = next;
 
-    if (partial.src !== undefined && partial.src !== prev.src) {
-      void this.load(partial.src);
-      return;
-    }
     if (partial.controls !== undefined) this.controlsChosen = true;
     if (prev.navIcons !== next.navIcons) this.view.setNavIcons(next.navIcons);
+    moveElements();
     const moved = prev.navContainer !== next.navContainer || prev.counterContainer !== next.counterContainer;
-    if (moved) this.applyContainers();
-    if (prev.toolbar !== next.toolbar) this.applyToolbar();
     this.applyControls();
     if (moved || prev.theme !== next.theme || prev.injectStyles !== next.injectStyles) this.applyStyles();
     if (partial.labels) {
@@ -285,6 +283,8 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       this.refreshSlots();
       this.scheduleRenders();
     }
+    // Last, so that the other options in the same call are applied too.
+    if (partial.src !== undefined && partial.src !== prev.src) void this.load(partial.src);
   }
 
   destroy(): void {
@@ -301,14 +301,30 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     this.removeAllListeners();
   }
 
-  private applyContainers(): void {
-    const find = (el: HTMLElement | string | null) => (el === null ? null : resolveContainer(el));
-    this.view.setContainers(find(this.options.navContainer), find(this.options.counterContainer));
-  }
-
-  private applyToolbar(): void {
-    const { toolbar } = this.options;
-    this.view.setToolbar(toolbar === null ? null : resolveContainer(toolbar));
+  /**
+   * Looks up and checks the elements `next` asks for, throwing before anything moves.
+   * Returns the function that moves them. Unchanged options aren't looked up again: a
+   * selector may no longer match once its element sits inside a shadow root.
+   */
+  private resolveElements(next: ResolvedOptions, prev?: ResolvedOptions): () => void {
+    const changed = (key: 'navContainer' | 'counterContainer' | 'toolbar') => !prev || prev[key] !== next[key];
+    const find = (key: 'navContainer' | 'counterContainer' | 'toolbar') => {
+      const value = next[key];
+      return value === null ? null : resolveContainer(value);
+    };
+    const containers = changed('navContainer') || changed('counterContainer');
+    const nav = changed('navContainer') ? find('navContainer') : this.navHost;
+    const counter = changed('counterContainer') ? find('counterContainer') : this.counterHost;
+    const toolbar = changed('toolbar') ? find('toolbar') : undefined;
+    if (toolbar !== undefined) this.view.checkToolbar(toolbar);
+    return () => {
+      if (containers) {
+        this.navHost = nav;
+        this.counterHost = counter;
+        this.view.setContainers(nav, counter);
+      }
+      if (toolbar !== undefined) this.view.setToolbar(toolbar);
+    };
   }
 
   private applyControls(): void {
