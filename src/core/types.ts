@@ -74,6 +74,8 @@ export interface FlipbookOptions {
   respectReducedMotion?: boolean;
   /** Inject the default stylesheet. Disable if you ship `flipbookCss` yourself (strict CSP). Default `true`. */
   injectStyles?: boolean;
+  /** `'none'` drops the default look and keeps only what the book needs to work. Default `'default'`. */
+  theme?: 'default' | 'none';
   /** Canvas background used while rendering pages. Default `#ffffff`. */
   pageBackground?: string;
   labels?: Partial<FlipbookLabels>;

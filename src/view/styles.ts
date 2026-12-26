@@ -1,12 +1,21 @@
 /**
- * Default stylesheet. Theme it with CSS custom properties on the container:
- *   --pfb-background, --pfb-page-bg, --pfb-page-shadow, --pfb-control-bg,
- *   --pfb-control-color, --pfb-accent, --pfb-counter-space
+ * Default stylesheet, in two halves. `flipbookCoreCss` is what the book needs to work:
+ * layout, turning layers and visibility. `flipbookThemeCss` is the default look and only
+ * applies under `.pfb-themed`, so `theme: 'none'` leaves a clean slate.
+ *
+ * Both are prepended to <head> and keep to one class of specificity (`:where()`), so a
+ * user rule of the same strength wins.
+ *
+ * Custom properties: --pfb-background, --pfb-page-bg, --pfb-page-shadow, --pfb-accent,
+ * --pfb-font, --pfb-control-bg, --pfb-control-bg-hover, --pfb-control-color,
+ * --pfb-counter-bg, --pfb-counter-color, --pfb-counter-space, --pfb-message-color,
+ * --pfb-nav-size, --pfb-nav-radius, --pfb-spine-shade, --pfb-cast-shade,
+ * --pfb-peel-shade, --pfb-flap-shade
  *
  * Performance notes: during a page turn only `transform` and `opacity` change, so the
  * browser can animate on the compositor without layout or paint.
  */
-export const flipbookCss = `
+export const flipbookCoreCss = `
 .pfb-root{position:relative;width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;
   background:var(--pfb-background,transparent);user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;touch-action:pan-y pinch-zoom;outline:none}
@@ -20,7 +29,6 @@ export const flipbookCss = `
 .pfb-book{position:relative}
 .pfb-root:not(.pfb-ready) .pfb-book{visibility:hidden}
 .pfb-page,.pfb-face{position:absolute;top:0;height:100%;overflow:hidden;background:var(--pfb-page-bg,#fff)}
-.pfb-page{box-shadow:var(--pfb-page-shadow,0 4px 18px rgba(0,0,0,.18))}
 .pfb-slot-left{left:0;width:50%}
 .pfb-slot-right{right:0;width:50%}
 .pfb-single .pfb-slot-left,.pfb-single .pfb-spine{display:none}
@@ -28,11 +36,8 @@ export const flipbookCss = `
 .pfb-blank{visibility:hidden}
 .pfb-content{position:absolute;inset:0}
 .pfb-content canvas{display:block;width:100%;height:100%;object-fit:contain}
-.pfb-content:empty::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;
-  border-radius:50%;border:3px solid rgba(0,0,0,.12);border-top-color:var(--pfb-accent,#3b82f6);animation:pfb-spin .8s linear infinite}
 .pfb-paper .pfb-content::after{display:none}
-.pfb-spine{position:absolute;top:0;bottom:0;left:50%;width:7%;transform:translateX(-50%);pointer-events:none;z-index:1;
-  background:linear-gradient(to right,rgba(0,0,0,0),rgba(0,0,0,.08) 40%,rgba(0,0,0,.22) 50%,rgba(0,0,0,.08) 60%,rgba(0,0,0,0))}
+.pfb-spine{position:absolute;top:0;bottom:0;left:50%;width:7%;transform:translateX(-50%);pointer-events:none;z-index:1}
 .pfb-no-spine .pfb-spine{display:none}
 .pfb-face,.pfb-cast{left:0;width:var(--pfb-page-w);transform-origin:0 0;visibility:hidden;pointer-events:none;will-change:transform}
 .pfb-cast{position:absolute;top:0;height:100%;z-index:2;overflow:hidden}
@@ -41,52 +46,80 @@ export const flipbookCss = `
 .pfb-flap{z-index:4}
 .pfb-fold-shade{position:absolute;left:0;top:0;width:100px;height:var(--pfb-bar-h,3000px);margin-top:calc(var(--pfb-bar-h,3000px) / -2);
   transform-origin:0 50%;pointer-events:none;opacity:0}
-.pfb-cast .pfb-fold-shade{background:linear-gradient(to right,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0))}
-.pfb-peel .pfb-fold-shade{background:linear-gradient(to right,rgba(0,0,0,.2),rgba(0,0,0,0))}
-.pfb-flap .pfb-fold-shade{background:linear-gradient(to right,rgba(0,0,0,.28),rgba(255,255,255,.22) 22%,rgba(0,0,0,.05) 60%,rgba(0,0,0,.12))}
 .pfb-corner{position:absolute;z-index:5;width:min(calc(var(--pfb-page-w) * .22),120px);aspect-ratio:1;touch-action:none;cursor:grab}
 .pfb-corner[data-side="left"]{left:0}.pfb-corner[data-side="right"]{right:0}
 .pfb-corner[data-corner="top"]{top:0}.pfb-corner[data-corner="bottom"]{bottom:0}
-.pfb-nav{position:absolute;top:50%;z-index:3;width:44px;height:44px;margin-top:-22px;padding:0;border:0;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--pfb-control-color,#fff);
-  background:var(--pfb-control-bg,rgba(17,24,39,.55));transition:opacity .2s,background-color .2s}
-.pfb-nav:hover{background:var(--pfb-control-bg-hover,rgba(17,24,39,.75))}
-.pfb-nav:focus-visible{outline:2px solid var(--pfb-accent,#3b82f6);outline-offset:2px}
+.pfb-nav{position:absolute;top:50%;z-index:3;cursor:pointer}
 .pfb-nav:disabled{opacity:0;pointer-events:none}
 .pfb-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .pfb-nav-prev{left:8px}
 .pfb-nav-next{right:8px}
-.pfb-counter{position:absolute;left:50%;bottom:6px;z-index:3;transform:translateX(-50%);padding:3px 12px;border-radius:999px;
-  font:500 13px/1.5 system-ui,sans-serif;color:var(--pfb-control-color,#fff);background:var(--pfb-control-bg,rgba(17,24,39,.55));
-  pointer-events:none;font-variant-numeric:tabular-nums}
+.pfb-counter{position:absolute;left:50%;bottom:6px;z-index:3;transform:translateX(-50%);pointer-events:none}
 .pfb-no-controls .pfb-nav,.pfb-no-controls .pfb-counter,.pfb-root:not(.pfb-ready) .pfb-nav,.pfb-root:not(.pfb-ready) .pfb-counter{display:none}
-.pfb-message{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;
-  font:14px/1.5 system-ui,sans-serif;color:var(--pfb-message-color,#6b7280)}
+.pfb-message{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
 .pfb-loading .pfb-message,.pfb-error .pfb-message{display:flex}
 .pfb-sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+`;
+
+export const flipbookThemeCss = `
+:where(.pfb-themed) .pfb-page{box-shadow:var(--pfb-page-shadow,0 4px 18px rgba(0,0,0,.18))}
+:where(.pfb-themed) .pfb-content:empty::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;
+  border-radius:50%;border:3px solid rgba(0,0,0,.12);border-top-color:var(--pfb-accent,#3b82f6);animation:pfb-spin .8s linear infinite}
+:where(.pfb-themed .pfb-paper) .pfb-content::after{display:none}
+:where(.pfb-themed) .pfb-spine{background:var(--pfb-spine-shade,linear-gradient(to right,rgba(0,0,0,0),rgba(0,0,0,.08) 40%,rgba(0,0,0,.22) 50%,rgba(0,0,0,.08) 60%,rgba(0,0,0,0)))}
+:where(.pfb-themed .pfb-cast) .pfb-fold-shade{background:var(--pfb-cast-shade,linear-gradient(to right,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0)))}
+:where(.pfb-themed .pfb-peel) .pfb-fold-shade{background:var(--pfb-peel-shade,linear-gradient(to right,rgba(0,0,0,.2),rgba(0,0,0,0)))}
+:where(.pfb-themed .pfb-flap) .pfb-fold-shade{background:var(--pfb-flap-shade,linear-gradient(to right,rgba(0,0,0,.28),rgba(255,255,255,.22) 22%,rgba(0,0,0,.05) 60%,rgba(0,0,0,.12)))}
+:where(.pfb-themed) .pfb-nav{width:var(--pfb-nav-size,44px);height:var(--pfb-nav-size,44px);margin-top:calc(var(--pfb-nav-size,44px) / -2);
+  padding:0;border:0;border-radius:var(--pfb-nav-radius,50%);display:flex;align-items:center;justify-content:center;
+  color:var(--pfb-control-color,#fff);background:var(--pfb-control-bg,rgba(17,24,39,.55));transition:opacity .2s,background-color .2s}
+:where(.pfb-themed) .pfb-nav:hover{background:var(--pfb-control-bg-hover,rgba(17,24,39,.75))}
+:where(.pfb-themed) .pfb-nav:focus-visible{outline:2px solid var(--pfb-accent,#3b82f6);outline-offset:2px}
+:where(.pfb-themed) .pfb-counter{padding:3px 12px;border-radius:999px;font:500 13px/1.5 var(--pfb-font,system-ui,sans-serif);
+  color:var(--pfb-counter-color,var(--pfb-control-color,#fff));background:var(--pfb-counter-bg,var(--pfb-control-bg,rgba(17,24,39,.55)));
+  font-variant-numeric:tabular-nums}
+:where(.pfb-themed) .pfb-message{font:14px/1.5 var(--pfb-font,system-ui,sans-serif);color:var(--pfb-message-color,#6b7280)}
 @keyframes pfb-spin{to{transform:rotate(360deg)}}
 `;
 
-const STYLE_ID = 'pdf-flipbook-styles';
-const styledRoots = new WeakSet<Document | ShadowRoot>();
+/** The full default stylesheet, for shipping it yourself (strict CSP). */
+export const flipbookCss = flipbookCoreCss + flipbookThemeCss;
 
-export function injectStyles(root: Document | ShadowRoot): void {
-  if (styledRoots.has(root)) return;
-  styledRoots.add(root);
+const SHEETS = {
+  core: { id: 'pdf-flipbook-styles', css: flipbookCoreCss },
+  theme: { id: 'pdf-flipbook-theme', css: flipbookThemeCss },
+};
+const injected = new WeakMap<Document | ShadowRoot, Set<keyof typeof SHEETS>>();
 
+export function injectStyles(root: Document | ShadowRoot, theme = true): void {
+  let done = injected.get(root);
+  if (!done) injected.set(root, (done = new Set()));
+  for (const name of theme ? (['core', 'theme'] as const) : (['core'] as const)) {
+    if (done.has(name)) continue;
+    done.add(name);
+    injectSheet(root, name);
+  }
+}
+
+function injectSheet(root: Document | ShadowRoot, name: keyof typeof SHEETS): void {
+  const { id, css } = SHEETS[name];
   if (root instanceof ShadowRoot && 'adoptedStyleSheets' in root && typeof CSSStyleSheet === 'function') {
     try {
       const sheet = new CSSStyleSheet();
-      sheet.replaceSync(flipbookCss);
+      sheet.replaceSync(css);
       root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
       return;
     } catch {
+      /* fall back to a <style> element */
     }
   }
   const doc = root instanceof ShadowRoot ? root.ownerDocument : root;
-  if (root instanceof Document && doc.getElementById(STYLE_ID)) return;
+  if (root instanceof Document && doc.getElementById(id)) return;
   const style = doc.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = flipbookCss;
-  (root instanceof ShadowRoot ? root : doc.head).appendChild(style);
+  style.id = id;
+  style.textContent = css;
+  const parent = root instanceof ShadowRoot ? root : doc.head;
+  // Ahead of the page's own styles; the theme goes right after the core.
+  const core = name === 'theme' ? parent.querySelector(`#${SHEETS.core.id}`) : null;
+  parent.insertBefore(style, core ? core.nextSibling : parent.firstChild);
 }

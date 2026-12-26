@@ -32,6 +32,7 @@ export const DEFAULT_OPTIONS: Omit<ResolvedOptions, 'labels' | 'src' | 'pdfjs'> 
   dragThreshold: 6,
   respectReducedMotion: true,
   injectStyles: true,
+  theme: 'default',
   pageBackground: '#ffffff',
 };
 

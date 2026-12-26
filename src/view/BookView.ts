@@ -223,6 +223,10 @@ export class BookView {
     this.root.classList.toggle('pfb-no-controls', !visible);
   }
 
+  setTheme(themed: boolean): void {
+    this.root.classList.toggle('pfb-themed', themed);
+  }
+
   setDragging(dragging: boolean): void {
     this.root.classList.toggle('pfb-dragging', dragging);
   }

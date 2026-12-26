@@ -115,11 +115,6 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     const host = resolveContainer(container);
     this.options = resolveOptions(options);
 
-    if (this.options.injectStyles) {
-      const root = host.getRootNode();
-      injectStyles(root instanceof ShadowRoot ? root : document);
-    }
-
     this.cache = new LruCache<number, CachedPage>(
       this.options.cacheSize,
       (_page, entry) => releaseCanvas(entry.canvas),
@@ -131,6 +126,7 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       next: () => void this.next(),
     });
     this.view.setControlsVisible(this.options.controls);
+    this.applyStyles();
 
     this.gestures = new GestureController<CornerHandle>(this.view.root, {
       dragStart: (start) => this.onDragStart(start),
@@ -251,6 +247,7 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       return;
     }
     if (prev.controls !== next.controls) this.view.setControlsVisible(next.controls);
+    if (prev.theme !== next.theme || prev.injectStyles !== next.injectStyles) this.applyStyles();
     if (partial.labels) {
       this.view.setLabels(next.labels);
       this.syncNavigation();
@@ -284,6 +281,14 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     this.unloadDocument();
     this.view.destroy();
     this.removeAllListeners();
+  }
+
+  private applyStyles(): void {
+    const themed = this.options.theme !== 'none';
+    this.view.setTheme(themed);
+    if (!this.options.injectStyles) return;
+    const root = this.view.root.getRootNode();
+    injectStyles(root instanceof ShadowRoot ? root : document, themed);
   }
 
   // ---------------------------------------------------------------- loading
