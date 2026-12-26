@@ -57,6 +57,11 @@ export class BookView {
   private readonly prevButton: HTMLButtonElement;
   private readonly nextButton: HTMLButtonElement;
   private readonly counter: HTMLDivElement;
+  private readonly viewport: HTMLDivElement;
+  private navHost: HTMLElement | null = null;
+  private counterHost: HTMLElement | null = null;
+  private themed = true;
+  private controlsVisible = true;
   private readonly message: HTMLDivElement;
   private readonly live: HTMLDivElement;
   private pageWidth = 0;
@@ -112,15 +117,17 @@ export class BookView {
 
     this.prevButton = createEl('button', 'pfb-nav pfb-nav-prev', { type: 'button', part: 'nav nav-prev' });
     this.prevButton.innerHTML = ICON_PREV;
+    this.prevButton.disabled = true;
     this.prevButton.addEventListener('click', () => callbacks.prev());
     this.nextButton = createEl('button', 'pfb-nav pfb-nav-next', { type: 'button', part: 'nav nav-next' });
     this.nextButton.innerHTML = ICON_NEXT;
+    this.nextButton.disabled = true;
     this.nextButton.addEventListener('click', () => callbacks.next());
     this.counter = createEl('div', 'pfb-counter', { 'aria-hidden': 'true', part: 'counter' });
     this.message = createEl('div', 'pfb-message', { part: 'message' });
     this.live = createEl('div', 'pfb-sr-only', { 'aria-live': 'polite', 'aria-atomic': 'true' });
 
-    const viewport = createEl('div', 'pfb-viewport');
+    const viewport = (this.viewport = createEl('div', 'pfb-viewport'));
     viewport.append(stage, this.prevButton, this.nextButton, this.counter, this.message);
     this.root.append(viewport, this.live);
     this.setLabels(labels);
@@ -220,11 +227,40 @@ export class BookView {
   }
 
   setControlsVisible(visible: boolean): void {
+    this.controlsVisible = visible;
     this.root.classList.toggle('pfb-no-controls', !visible);
+    this.syncHidden();
+  }
+
+  /** `undefined` for a side keeps the built-in arrow. Strings are inserted as HTML. */
+  setNavIcons(icons: { prev?: string | Node; next?: string | Node }): void {
+    fillIcon(this.prevButton, icons.prev ?? ICON_PREV);
+    fillIcon(this.nextButton, icons.next ?? ICON_NEXT);
+  }
+
+  /** Moves the built-in buttons / counter into the user's elements; `null` brings them back. */
+  setContainers(nav: HTMLElement | null, counter: HTMLElement | null): void {
+    const previous = [this.navHost, this.counterHost];
+    this.navHost = nav;
+    this.counterHost = counter;
+    for (const el of previous) {
+      if (el && el !== nav && el !== counter) el.classList.remove('pfb-themed');
+    }
+    if (nav) nav.append(this.prevButton, this.nextButton);
+    else this.viewport.insertBefore(this.prevButton, this.message), this.viewport.insertBefore(this.nextButton, this.message);
+    if (counter) counter.append(this.counter);
+    else this.viewport.insertBefore(this.counter, this.message);
+    this.setTheme(this.themed);
+    this.syncHidden();
+  }
+
+  externalHosts(): HTMLElement[] {
+    return [this.navHost, this.counterHost].filter((el): el is HTMLElement => el !== null);
   }
 
   setTheme(themed: boolean): void {
-    this.root.classList.toggle('pfb-themed', themed);
+    this.themed = themed;
+    for (const el of [this.root, this.navHost, this.counterHost]) el?.classList.toggle('pfb-themed', themed);
   }
 
   setDragging(dragging: boolean): void {
@@ -258,12 +294,27 @@ export class BookView {
 
   destroy(): void {
     for (const slot of Object.values(this.slots)) slot.content.replaceChildren();
+    for (const el of [this.navHost, this.counterHost]) el?.classList.remove('pfb-themed');
+    this.prevButton.remove();
+    this.nextButton.remove();
+    this.counter.remove();
     this.root.remove();
+  }
+
+  /** Parts living outside the root can't be hidden by its classes. */
+  private syncHidden(): void {
+    this.prevButton.hidden = this.nextButton.hidden = !!this.navHost && !this.controlsVisible;
+    this.counter.hidden = !!this.counterHost && !this.controlsVisible;
   }
 
   private turnRoles(): [Slot, Slot] {
     return this.forward ? [this.slots.front, this.slots.back] : [this.slots.back, this.slots.front];
   }
+}
+
+function fillIcon(button: HTMLElement, icon: string | Node): void {
+  if (typeof icon === 'string') button.innerHTML = icon;
+  else button.replaceChildren(icon.cloneNode(true));
 }
 
 const px = (v: number) => `${v.toFixed(2)}px`;

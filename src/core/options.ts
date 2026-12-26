@@ -33,6 +33,9 @@ export const DEFAULT_OPTIONS: Omit<ResolvedOptions, 'labels' | 'src' | 'pdfjs'> 
   respectReducedMotion: true,
   injectStyles: true,
   theme: 'default',
+  navIcons: {},
+  navContainer: null,
+  counterContainer: null,
   pageBackground: '#ffffff',
 };
 

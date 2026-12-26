@@ -126,6 +126,13 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       next: () => void this.next(),
     });
     this.view.setControlsVisible(this.options.controls);
+    try {
+      this.applyContainers();
+    } catch (error) {
+      this.view.destroy();
+      throw error;
+    }
+    this.view.setNavIcons(this.options.navIcons);
     this.applyStyles();
 
     this.gestures = new GestureController<CornerHandle>(this.view.root, {
@@ -247,7 +254,10 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
       return;
     }
     if (prev.controls !== next.controls) this.view.setControlsVisible(next.controls);
-    if (prev.theme !== next.theme || prev.injectStyles !== next.injectStyles) this.applyStyles();
+    if (prev.navIcons !== next.navIcons) this.view.setNavIcons(next.navIcons);
+    const moved = prev.navContainer !== next.navContainer || prev.counterContainer !== next.counterContainer;
+    if (moved) this.applyContainers();
+    if (moved || prev.theme !== next.theme || prev.injectStyles !== next.injectStyles) this.applyStyles();
     if (partial.labels) {
       this.view.setLabels(next.labels);
       this.syncNavigation();
@@ -283,12 +293,20 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     this.removeAllListeners();
   }
 
+  private applyContainers(): void {
+    const find = (el: HTMLElement | string | null) => (el === null ? null : resolveContainer(el));
+    this.view.setContainers(find(this.options.navContainer), find(this.options.counterContainer));
+  }
+
   private applyStyles(): void {
     const themed = this.options.theme !== 'none';
     this.view.setTheme(themed);
     if (!this.options.injectStyles) return;
-    const root = this.view.root.getRootNode();
-    injectStyles(root instanceof ShadowRoot ? root : document, themed);
+    // Parts moved outside may live in another tree (e.g. outside a shadow root).
+    for (const el of [this.view.root, ...this.view.externalHosts()]) {
+      const root = el.getRootNode();
+      injectStyles(root instanceof ShadowRoot ? root : document, themed);
+    }
   }
 
   // ---------------------------------------------------------------- loading
@@ -338,6 +356,7 @@ export class PdfFlipbook extends EventEmitter<FlipbookEvents> {
     this.spreadIndex = 0;
     this.lastPagesKey = '';
     this.refreshSlots();
+    this.syncNavigation();
   }
 
   // ---------------------------------------------------------------- layout

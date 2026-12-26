@@ -74,6 +74,15 @@ export interface FlipbookOptions {
   respectReducedMotion?: boolean;
   /** Inject the default stylesheet. Disable if you ship `flipbookCss` yourself (strict CSP). Default `true`. */
   injectStyles?: boolean;
+  /**
+   * Replaces the arrows of the built-in buttons. A string is inserted as HTML, so never
+   * pass user input; a node is cloned.
+   */
+  navIcons?: { prev?: string | Node; next?: string | Node };
+  /** Element (or selector) that receives the built-in previous / next buttons. */
+  navContainer?: HTMLElement | string | null;
+  /** Element (or selector) that receives the built-in page counter. */
+  counterContainer?: HTMLElement | string | null;
   /** `'none'` drops the default look and keeps only what the book needs to work. Default `'default'`. */
   theme?: 'default' | 'none';
   /** Canvas background used while rendering pages. Default `#ffffff`. */
